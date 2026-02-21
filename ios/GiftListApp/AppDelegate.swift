@@ -40,7 +40,10 @@ class ReactNativeDelegate: RCTDefaultReactNativeFactoryDelegate {
 
   override func bundleURL() -> URL? {
 #if DEBUG
-    RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
+    // В DEBUG всегда используем localhost:8081 — сначала Metro, иначе явный URL
+    let fromProvider = RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
+    if fromProvider != nil { return fromProvider }
+    return URL(string: "http://localhost:8082/index.bundle?platform=ios&dev=true&minify=false")
 #else
     Bundle.main.url(forResource: "main", withExtension: "jsbundle")
 #endif
