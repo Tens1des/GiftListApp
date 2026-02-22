@@ -5,6 +5,8 @@ const pool = new pg.Pool({
   ssl: process.env.DATABASE_URL?.includes('supabase') ? { rejectUnauthorized: false } : undefined,
 });
 
+const SCHEMA = 'giftlist';
+
 const TO_SNAKE = {
   passwordHash: 'password_hash',
   createdAt: 'created_at',
@@ -20,6 +22,12 @@ for (const [k, v] of Object.entries(TO_SNAKE)) TO_CAMEL[v] = k;
 
 function sqlToPg(sql) {
   let out = sql;
+  // Таблицы в своей схеме, чтобы не конфликтовать с Supabase (users с uuid и т.д.)
+  const tables = ['users', 'lists', 'items', 'reservations', 'contributions'];
+  for (const t of tables) {
+    const re = new RegExp(`\\b${t}\\b`, 'gi');
+    out = out.replace(re, `${SCHEMA}.${t}`);
+  }
   for (const [camel, snake] of Object.entries(TO_SNAKE)) {
     const re = new RegExp(`\\b${camel}\\b`, 'g');
     out = out.replace(re, snake);
@@ -40,52 +48,62 @@ function mapRow(row) {
 export async function init() {
   const client = await pool.connect();
   try {
+    await client.query(`CREATE SCHEMA IF NOT EXISTS ${SCHEMA}`);
+
     await client.query(`
-      CREATE TABLE IF NOT EXISTS users (
+      CREATE TABLE IF NOT EXISTS ${SCHEMA}.users (
         id TEXT PRIMARY KEY,
         email TEXT UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
         created_at BIGINT NOT NULL
       );
-      CREATE TABLE IF NOT EXISTS lists (
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS ${SCHEMA}.lists (
         id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL REFERENCES users(id),
+        user_id TEXT NOT NULL REFERENCES ${SCHEMA}.users(id),
         title TEXT NOT NULL,
         occasion TEXT,
         share_id TEXT UNIQUE NOT NULL,
         created_at BIGINT NOT NULL
       );
-      CREATE TABLE IF NOT EXISTS items (
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS ${SCHEMA}.items (
         id TEXT PRIMARY KEY,
-        list_id TEXT NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+        list_id TEXT NOT NULL REFERENCES ${SCHEMA}.lists(id) ON DELETE CASCADE,
         title TEXT NOT NULL,
         url TEXT,
         price REAL,
         image_url TEXT,
         created_at BIGINT NOT NULL
       );
-      CREATE TABLE IF NOT EXISTS reservations (
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS ${SCHEMA}.reservations (
         id TEXT PRIMARY KEY,
-        item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
-        user_id TEXT REFERENCES users(id),
+        item_id TEXT NOT NULL REFERENCES ${SCHEMA}.items(id) ON DELETE CASCADE,
+        user_id TEXT REFERENCES ${SCHEMA}.users(id),
         guest_name TEXT,
         created_at BIGINT NOT NULL,
         UNIQUE(item_id)
       );
-      CREATE TABLE IF NOT EXISTS contributions (
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS ${SCHEMA}.contributions (
         id TEXT PRIMARY KEY,
-        item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
-        user_id TEXT REFERENCES users(id),
+        item_id TEXT NOT NULL REFERENCES ${SCHEMA}.items(id) ON DELETE CASCADE,
+        user_id TEXT REFERENCES ${SCHEMA}.users(id),
         guest_name TEXT,
         amount REAL NOT NULL,
         created_at BIGINT NOT NULL
       );
-      CREATE INDEX IF NOT EXISTS idx_lists_user_id ON lists(user_id);
-      CREATE INDEX IF NOT EXISTS idx_lists_share_id ON lists(share_id);
-      CREATE INDEX IF NOT EXISTS idx_items_list_id ON items(list_id);
-      CREATE INDEX IF NOT EXISTS idx_reservations_item_id ON reservations(item_id);
-      CREATE INDEX IF NOT EXISTS idx_contributions_item_id ON contributions(item_id);
     `);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_lists_user_id ON ${SCHEMA}.lists(user_id)`);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_lists_share_id ON ${SCHEMA}.lists(share_id)`);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_items_list_id ON ${SCHEMA}.items(list_id)`);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_reservations_item_id ON ${SCHEMA}.reservations(item_id)`);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_contributions_item_id ON ${SCHEMA}.contributions(item_id)`);
   } finally {
     client.release();
   }
