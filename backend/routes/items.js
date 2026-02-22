@@ -47,6 +47,12 @@ router.delete('/:id', async (req, res) => {
   const item = await db.get('SELECT id, listId FROM items WHERE id = ?', [req.params.id]);
   if (!item) return res.status(404).json({ error: 'Item not found' });
   if (!(await ensureListOwner(item.listId, req.userId))) return res.status(404).json({ error: 'List not found' });
+  const contrib = await db.get('SELECT 1 FROM contributions WHERE itemId = ?', [req.params.id]);
+  if (contrib) {
+    return res.status(409).json({
+      error: 'Item has contributions; delete or move them first, or contact support',
+    });
+  }
   await db.run('DELETE FROM items WHERE id = ?', [req.params.id]);
   res.status(204).send();
 });

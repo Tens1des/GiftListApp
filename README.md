@@ -61,6 +61,34 @@ sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 npx react-native run-ios --simulator "iPhone 17"
 ```
 
+## Тесты
+
+### Бэкенд (backend)
+
+В `backend/` подняты unit- и API-тесты (Node.js `node:test`, in-memory SQLite).
+
+```bash
+cd backend
+npm install
+npm test
+```
+
+- **test/auth.test.js** — JWT: `signToken`, `verifyToken`, `authMiddleware`.
+- **test/scrape.test.js** — парсинг OG/мета и цены: `extractMeta`, `extractPrice`.
+- **test/api.test.js** — HTTP-запросы к приложению: auth (register/login/me), lists CRUD, items, share (by shareId, reserve, contribute), fetch-url.
+
+Для тестов используются переменные: `NODE_ENV=test`, `DATABASE_URL=` (пусто), `DATABASE_PATH=:memory:` (скрипт `npm test` выставляет их сам).
+
+### Приложение (GiftListApp)
+
+```bash
+cd GiftListApp
+npm test
+```
+
+- **__tests__/App.test.tsx** — рендер корневого компонента.
+- **__tests__/config.test.ts** — проверка, что `API_BASE` и `WS_BASE` заданы (строка, при `__DEV__` — localhost).
+
 ## API (кратко)
 
 - `POST /api/auth/register`, `POST /api/auth/login` — регистрация/вход.
@@ -69,7 +97,8 @@ npx react-native run-ios --simulator "iPhone 17"
 - `POST/PATCH/DELETE /api/items` — товары (привязка к списку).
 - `GET /api/share/by/:shareId` — **публично** получить список по коду ссылки.
 - `POST /api/share/by/:shareId/reserve/:itemId` — зарезервировать (тело: `{ guestName? }`).
-- `POST /api/share/by/:shareId/contribute/:itemId` — вклад (тело: `{ amount, guestName? }`).
+- `POST /api/share/by/:shareId/unreserve/:itemId` — снять резерв (только автор резерва или владелец списка, нужен Bearer).
+- `POST /api/share/by/:shareId/contribute/:itemId` — вклад (тело: `{ amount, guestName? }`); сумма не может превысить цену товара.
 - `POST /api/fetch-url` — автозаполнение по URL (тело: `{ url }` → `{ title?, imageUrl?, price? }`).
 
 WebSocket: подключение к тому же хосту; событие `subscribe` с `shareId`; сервер шлёт `list:updated` при резерве/вкладе.

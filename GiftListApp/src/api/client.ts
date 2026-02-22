@@ -109,6 +109,8 @@ export const share = {
       method: 'POST',
       body: JSON.stringify({ guestName: guestName || undefined }),
     }),
+  unreserve: (shareId: string, itemId: string) =>
+    api<{ unreserved: boolean }>(`/api/share/by/${shareId}/unreserve/${itemId}`, { method: 'POST' }),
   contribute: (shareId: string, itemId: string, amount: number, guestName?: string) =>
     api<{ contributed: boolean; total: number }>(`/api/share/by/${shareId}/contribute/${itemId}`, {
       method: 'POST',

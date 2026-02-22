@@ -52,10 +52,12 @@ const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 
 await db.init();
-httpServer.listen(PORT, HOST, () => {
-  console.log(`Server running on http://${HOST}:${PORT}`);
-  if (process.env.DATABASE_URL) console.log('Using PostgreSQL (Supabase)');
-  else console.log('Using SQLite');
-});
+if (process.env.NODE_ENV !== 'test') {
+  httpServer.listen(PORT, HOST, () => {
+    console.log(`Server running on http://${HOST}:${PORT}`);
+    if (process.env.DATABASE_URL) console.log('Using PostgreSQL (Supabase)');
+    else console.log('Using SQLite');
+  });
+}
 
 export { app, io, emitListUpdate };

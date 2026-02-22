@@ -3,7 +3,7 @@ import fetch from 'node-fetch';
 
 const router = Router();
 
-function extractMeta(html, name) {
+export function extractMeta(html, name) {
   const patterns = [
     new RegExp(`<meta[^>]+property=["']${name}["'][^>]+content=["']([^"']+)["']`, 'i'),
     new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+property=["']${name}["']`, 'i'),
@@ -17,7 +17,7 @@ function extractMeta(html, name) {
   return null;
 }
 
-function extractPrice(html) {
+export function extractPrice(html) {
   const jsonLd = html.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi);
   if (jsonLd) {
     for (const block of jsonLd) {

@@ -37,13 +37,24 @@ export function useSharedList(shareId: string | null) {
 
   useEffect(() => {
     if (!shareId || !list) return;
-    const socket = io(WS_BASE, { transports: ['websocket'] });
+    const socket = io(WS_BASE, {
+      transports: ['websocket'],
+      reconnection: true,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 1000,
+    });
     socketRef.current = socket;
-    socket.emit('subscribe', shareId);
+
+    const subscribe = () => socket.emit('subscribe', shareId);
+    subscribe();
+    socket.on('connect', subscribe);
+
     socket.on('list:updated', (payload: { list: { id: string; title: string; occasion: string | null; shareId: string }; items: SharedList['items'] }) => {
       setList((prev) => (prev ? { ...prev, items: payload.items } : prev));
     });
+
     return () => {
+      socket.off('connect', subscribe);
       socket.emit('unsubscribe', shareId);
       socket.disconnect();
       socketRef.current = null;
